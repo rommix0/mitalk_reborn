@@ -12,7 +12,7 @@ The result is a string in the book's PHONO2 notation, which prosod.parse
 reads.
 """
 
-from . import lexicon
+from . import lexicon, lts
 from .phonet import has
 from .prosod import Phone  # noqa: F401  (documented output consumer)
 
@@ -47,10 +47,7 @@ def word_phones(word, content, keep_secondary=False):
                       else [("ZZ", 0)])
             phones = base + ending
     if phones is None:
-        if word.lower().endswith("'s") and len(word) > 2:
-            phones = _spell(word[:-2]) + [("ZZ", 0)]
-        else:
-            phones = _spell(word)
+        phones = lts.word(word) or _spell(word)
     phones = list(phones)
     spelling = word.lower()
 
@@ -155,9 +152,9 @@ LETTERS = {
 
 
 def _spell(word):
-    """Unknown word: spell it letter by letter, secondary stress on each
-    letter and primary on the last.  RECONSTRUCTION: MITalk used
-    letter-to-sound rules (ch. 6) that are only sampled in the book."""
+    """Unknown word with no vowel after letter-to-sound (e.g. "BBC"): spell
+    it letter by letter, secondary stress on each letter and primary on the
+    last.  RECONSTRUCTION."""
     out = []
     for ch in word.lower():
         if ch in LETTERS:

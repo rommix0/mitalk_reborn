@@ -8,7 +8,7 @@ ifeq ($(OS),Windows_NT)
 LDLIBS += -lshell32 -lwinmm
 endif
 
-SRCS = main.c util.c audio.c segs.c klatt.c phonet.c prosod.c f0.c text.c parser.c lexicon.c phono.c
+SRCS = main.c util.c audio.c segs.c klatt.c phonet.c prosod.c f0.c text.c parser.c lexicon.c lts.c phono.c
 OBJS = $(SRCS:.c=.o)
 
 mitalk: $(OBJS)

@@ -102,6 +102,10 @@ int lexicon_load(const char *path);
 /* Phones of a word; returns count (0 if unknown).  syms/stress up to max. */
 int lexicon_lookup(const char *word, int *syms, int *stress, int max);
 
+/* Letter-to-sound rules and stress (ch. 6) for a word not in the lexicon;
+ * returns count, 0 if it yields no vowel. */
+int lts_word(const char *word, int *syms, int *stress, int max);
+
 /* PARSER output word. */
 typedef struct {
     const char *text;               /* points into the Sentence; valid while it lives */

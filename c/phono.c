@@ -87,8 +87,8 @@ static int parse_syms(const char *s, int *syms)
     return n;
 }
 
-/* Unknown word: spell it letter by letter, secondary stress on each letter
- * and primary on the last. */
+/* Unknown word with no vowel after letter-to-sound (e.g. "BBC"): spell it
+ * letter by letter, secondary stress on each letter and primary on the last. */
 static int spell(const char *word, size_t len, Ph *out, int max)
 {
     int n = 0;
@@ -285,10 +285,11 @@ static int word_phones(const char *word, int content, int keep_secondary, Ph *ph
         }
     }
     if (!n) {
-        if (poss && wlen > 2) {
-            n = spell(word, wlen - 2, ph, MAXPH - 1);
-            ph[n++] = (Ph){ S_ZZ, 0 };
-        } else
+        int syms[MAXPH], st[MAXPH];
+        n = lts_word(word, syms, st, MAXPH);
+        for (int i = 0; i < n; i++)
+            ph[i] = (Ph){ syms[i], st[i] };
+        if (!n)
             n = spell(word, wlen, ph, MAXPH);
     }
 

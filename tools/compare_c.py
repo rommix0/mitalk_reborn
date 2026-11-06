@@ -34,6 +34,7 @@ SENTENCES = [
     "O'Brien's dog isn't here; it's gone.",
     "Wait... what?!",
     "Xyzzqk blorft!",
+    "The multipaginated quorbulations were splinkified by Hunnicutt's rules.",
     "The birch canoe slid on the smooth planks. Glue the sheet to the dark blue background.",
 ]
 

@@ -17,7 +17,8 @@ This project has been made with the assistance of Claude Opus 5.5.
 - **Front end (done, first pass):** text normalization -> part-of-speech and
   phrase parser (ch. 4, simplified: closed-class word list + the book's default
   and suffix rules, longest noun group / verb group) -> lexicon lookup
-  (`mitalk.100k.dict` phonemes with CMUdict stress) -> phonemic recoding
+  (`mitalk.100k.dict` phonemes with CMUdict stress; unknown words go through
+  Hunnicutt's letter-to-sound and lexical stress rules, ch. 6) -> phonemic recoding
   (8.2.1, the authors' 8.7 corrections) -> segmental rules (8.5), velar fronting.
 
 ## Usage
@@ -68,6 +69,8 @@ It reads `data/lexicon.tsv` (or `../data/lexicon.tsv`; use `-d path` elsewhere).
 - `mitalk/prosod.py` - input parsing and duration rules
 - `mitalk/f0.py` - pitch contour
 - `mitalk/text.py`, `mitalk/parser.py`, `mitalk/phono.py`, `mitalk/lexicon.py` - front end
+- `mitalk/lts.py` - letter-to-sound and stress rules (ch. 6; rules transcribed in
+  `docs/book/ch06_letter_to_sound.md` from Hunnicutt 1976b)
 - `data/lexicon.tsv` - built by `tools/build_lexicon.py` from `mitalk.100k.dict`
   and `data/cmudict.dict` (CMUdict, BSD license in `data/cmudict.LICENSE`)
 - `mitalk/tables.py` - generated from `docs/book/` by `tools/gen_tables.py`
