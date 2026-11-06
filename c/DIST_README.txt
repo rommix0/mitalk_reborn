@@ -1,5 +1,5 @@
-MITalk -- command-line text-to-speech
-=====================================
+MITalk -- command-line text-to-speech, version @VERSION@
+==================================================
 
 A recreation of the MIT text-to-speech system described in Allen, Hunnicutt
 & Klatt, "From Text to Speech: The MITalk System" (Cambridge University
@@ -29,3 +29,11 @@ Files
   lexicon.tsv         pronunciation dictionary: phonemes from mitalk.100k.dict
                       with stress from the CMU Pronouncing Dictionary
   cmudict.LICENSE     license of the CMU Pronouncing Dictionary
+
+Changes
+-------
+
+  1.1  Words not in the dictionary are pronounced with the book's letter-to-sound
+       and lexical stress rules (chapter 6; Hunnicutt 1976) instead of being
+       spelled out letter by letter.
+  1.0  First release.
