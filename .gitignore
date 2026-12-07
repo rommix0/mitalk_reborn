@@ -11,6 +11,7 @@ dist/
 c/*.o
 c/mitalk
 c/mitalk.exe
+c/web/mitalk.wasm
 
 # Python
 __pycache__/

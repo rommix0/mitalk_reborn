@@ -99,6 +99,8 @@ void sentences_free(Sentence *s, int n);
 
 /* Lexicon: data/lexicon.tsv.  Returns 0 on success. */
 int lexicon_load(const char *path);
+/* Index lexicon text already in memory (buf[got] == 0; kept by the lexicon). */
+void lexicon_parse(char *buf, size_t got);
 /* Phones of a word; returns count (0 if unknown).  syms/stress up to max. */
 int lexicon_lookup(const char *word, int *syms, int *stress, int max);
 

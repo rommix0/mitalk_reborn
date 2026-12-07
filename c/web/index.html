@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MITalk Reborn</title>
+<style>
+	:root { color-scheme: light dark; font-family: system-ui, sans-serif; line-height: 1.45; }
+	body { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+	h1 { margin-bottom: 0.2rem; }
+	section { border: 1px solid #8884; border-radius: 8px; padding: 0.5rem 1rem 1rem; margin: 1rem 0; }
+	textarea { width: 100%; box-sizing: border-box; font: inherit; padding: 0.4rem; }
+	.row { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; align-items: center; margin: 0.6rem 0; }
+	.examples button { font-size: 0.85em; }
+	button.go { font-size: 1.05em; padding: 0.35rem 1.2rem; }
+	#status { min-height: 1.5em; }
+	#status.error { color: #d33; }
+	details { margin-top: 0.6rem; font-size: 0.9em; }
+	code, pre { font-family: ui-monospace, monospace; }
+	pre { white-space: pre-wrap; word-break: break-word; }
+	dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.2rem 1rem; }
+	dd { margin: 0; }
+</style>
+</head>
+<body>
+<h1>MITalk Reborn</h1>
+<p>A reconstruction of the MIT text-to-speech system from Allen, Hunnicutt &amp; Klatt, <i>From Text to Speech: The
+MITalk System</i> (1987), running in your browser as WebAssembly. Text goes through the book's pipeline: text
+normalization, the PARSER, lexicon lookup or Hunnicutt's letter-to-sound rules, PHONO1/2, PROSOD durations, the F0
+contour, the PHONET parameter rules, and a Klatt 1980 cascade/parallel formant synthesizer at 10 kHz. The samples are
+the same, bit for bit, as the command-line program's.
+<a href="https://github.com/rommix0/mitalk_reborn">Source on GitHub</a>.</p>
+
+<p id="status" role="status">Loading the synthesizer and the lexicon…</p>
+
+<section>
+	<h2>Speak</h2>
+	<div class="row examples">
+		Examples:
+		<button type="button" data-text="intro">Introduction</button>
+		<button type="button" data-text="rocker">The old man</button>
+		<button type="button" data-text="numbers">Numbers and abbreviations</button>
+		<button type="button" data-text="phonemes">Phonemic input</button>
+	</div>
+	<textarea id="text" rows="5" maxlength="1000" aria-label="Text to speak"></textarea>
+	<div class="row">
+		<label><input id="phonemic" type="checkbox"> Phonemic notation</label>
+		<button id="speak" class="go" type="button" disabled>Speak</button>
+		<button id="save" type="button" disabled>Save WAV</button>
+		<button id="stop" type="button">Stop</button>
+	</div>
+	<details>
+		<summary>Transcription (PHONO2)</summary>
+		<pre id="phono2"></pre>
+	</details>
+	<details>
+		<summary>Phonemic notation</summary>
+		<p>With <i>Phonemic notation</i> ticked, the input is the book's notation (Table 8-1), as PHONO2 writes it.</p>
+		<dl>
+			<dt><code>C:</code> / <code>F:</code></dt><dd>start a content or function word</dd>
+			<dt><code>'</code> / <code>"</code></dt><dd>primary and secondary stress, before the vowel</dd>
+			<dt><code>*</code> / <code>-</code></dt><dd>morph and syllable boundaries</dd>
+			<dt><code>, . )? )N )C</code></dt><dd>syntactic boundaries</dd>
+		</dl>
+		<p>Open the transcription above after speaking some text to see more of it.</p>
+	</details>
+</section>
+
+<p><small>The lexicon's stress marks come from the CMU Pronouncing Dictionary
+(<a href="cmudict.LICENSE">BSD license</a>).</small></p>
+
+<script type="module">
+const TEXTS = {
+	intro: "Hello. I am a reconstruction of MITalk, the text-to-speech system built at M.I.T. in the late 1970s. " +
+		"Now I speak in your browser.",
+	rocker: "The old man sat in a rocker.",
+	numbers: "Dr. Smith lives at 10 Downing St. On Jan. 5th, 1987, at 3:45 p.m., tickets cost $12.50.",
+	phonemes: "F: DH IY C: 'OW LX DD C: MM 'AE NN )N C: SS 'AE DX F: IH NN F: AX C: RR 'AA KK * - ER .",
+};
+const SAMPLE_RATE = 10000;
+
+const $ = (id) => document.getElementById(id);
+$("text").value = TEXTS.intro;
+for (const b of document.querySelectorAll("[data-text]"))
+	b.onclick = () => { $("text").value = TEXTS[b.dataset.text]; $("phonemic").checked = b.dataset.text === "phonemes"; };
+
+function report(text, isError) {
+	$("status").textContent = text;
+	$("status").classList.toggle("error", isError);
+}
+
+let w, wasm, lexicon;
+
+// a fresh instance with the lexicon, also after a trap (an abort in the C)
+async function load() {
+	w = (await WebAssembly.instantiate(wasm, { Math })).instance.exports;
+	const at = w.web_lexicon_buffer(lexicon.length);
+	new Uint8Array(w.memory.buffer, at, lexicon.length).set(lexicon);
+	w.web_lexicon(at, lexicon.length);
+}
+
+async function fetchBytes(...urls) {
+	for (const url of urls) {
+		const r = await fetch(url);
+		if (r.ok) return new Uint8Array(await r.arrayBuffer());
+	}
+	throw new Error(`cannot fetch ${urls.join(" or ")}`);
+}
+
+try {
+	// instantiate from bytes so the page works whatever type the server gives .wasm files
+	[wasm, lexicon] = await Promise.all([fetchBytes("mitalk.wasm"),
+		fetchBytes("lexicon.tsv", "../../data/lexicon.tsv")]);
+	await load();
+} catch (e) {
+	report(!location.protocol.startsWith("http") ? "Browsers don't let a page opened from disk load files; serve this " +
+		"folder over HTTP instead (python -m http.server)." : `The synthesizer didn't load: ${e.message}`, true);
+	throw e;
+}
+$("speak").disabled = $("save").disabled = false;
+report("Ready.", false);
+
+const cstr = (p) => {
+	const m = new Uint8Array(w.memory.buffer, p);
+	return new TextDecoder().decode(m.subarray(0, m.indexOf(0)));
+};
+
+let ctx, playing;
+
+function stop() {
+	if (playing) playing.stop();
+	playing = null;
+}
+$("stop").onclick = stop;
+
+// speaks the text in the module: the samples, a copy
+function synthesize() {
+	const b = new TextEncoder().encode($("text").value).subarray(0, w.web_text_max());
+	new Uint8Array(w.memory.buffer, w.web_text(), b.length + 1).set([...b, 0]);
+	const n = w.web_speak($("phonemic").checked ? 1 : 0);
+	if (n < 0) throw new Error(cstr(w.web_error()).trim());
+	$("phono2").textContent = cstr(w.web_phono2());
+	return Int16Array.from(new Int16Array(w.memory.buffer, w.web_pcm(), n));
+}
+
+async function run(then) {
+	const t0 = performance.now();
+	let pcm;
+	try {
+		pcm = synthesize();
+	} catch (e) {
+		const trapped = e instanceof WebAssembly.RuntimeError;
+		const why = trapped ? cstr(w.web_error()).trim() || e.message : e.message;
+		report(trapped ? `The synthesizer stopped: ${why}. It has been restarted.` : why, true);
+		if (trapped) await load();
+		return;
+	}
+	report(`${(pcm.length / SAMPLE_RATE).toFixed(1)} s of sound, made in ${(performance.now() - t0).toFixed(0)} ms.`,
+		false);
+	if (pcm.length) then(pcm);
+}
+
+$("speak").onclick = () => run((pcm) => {
+	stop();
+	ctx ??= new AudioContext();
+	const buf = ctx.createBuffer(1, pcm.length, SAMPLE_RATE);
+	buf.copyToChannel(Float32Array.from(pcm, (s) => s / 32768), 0);
+	playing = ctx.createBufferSource();
+	playing.buffer = buf;
+	playing.connect(ctx.destination);
+	playing.start();
+});
+
+$("save").onclick = () => run((pcm) => {
+	const v = new DataView(new ArrayBuffer(44 + 2 * pcm.length));
+	const tag = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+	tag(0, "RIFF"); v.setUint32(4, 36 + 2 * pcm.length, true); tag(8, "WAVEfmt ");
+	v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+	v.setUint32(24, SAMPLE_RATE, true); v.setUint32(28, 2 * SAMPLE_RATE, true);
+	v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+	tag(36, "data"); v.setUint32(40, 2 * pcm.length, true);
+	pcm.forEach((s, i) => v.setInt16(44 + 2 * i, s, true));
+	const a = document.createElement("a");
+	a.href = URL.createObjectURL(new Blob([v], { type: "audio/wav" }));
+	a.download = "mitalk.wav";
+	a.click();
+	setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+});
+</script>
+</body>
+</html>

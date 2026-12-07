@@ -34,7 +34,15 @@ dist: mitalk
 	sed 's/@VERSION@/$(VERSION)/' DIST_README.txt > $(DIST)/README.txt
 	cd ../dist && python -m zipfile -c mitalk-c-$(VERSION)-$(TARGET).zip mitalk-c
 
-clean:
-	rm -f $(OBJS) mitalk mitalk.exe
+# Browser build: web/mitalk.wasm (clang with wasm32 and wasm-ld; no Emscripten).
+# web/index.html loads it with ../data/lexicon.tsv, or lexicon.tsv beside it.
+WEB_SRCS = $(filter-out main.c audio.c,$(SRCS)) web/web.c web/libc.c
+web: web/mitalk.wasm
+web/mitalk.wasm: $(WEB_SRCS) mitalk.h tables.h web/include/libc.h
+	clang --target=wasm32 -O2 -std=c99 -ffreestanding -fno-builtin -nostdlib -Iweb/include \
+	  -Wall -Wno-unknown-pragmas -Wno-ignored-pragmas -Wl,--no-entry -Wl,--strip-all -o $@ $(WEB_SRCS)
 
-.PHONY: tables test dist clean
+clean:
+	rm -f $(OBJS) mitalk mitalk.exe web/mitalk.wasm
+
+.PHONY: tables test dist clean web

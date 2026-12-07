@@ -60,6 +60,21 @@ elsewhere.  The dist zip holds the program, `lexicon.tsv`, a README and the
 CMU dictionary license; the program finds `lexicon.tsv` next to itself.
 
 It reads `data/lexicon.tsv` (or `../data/lexicon.tsv`; use `-d path` elsewhere).
+
+## Browser build
+
+`c/web/` builds the C port to WebAssembly with plain clang (`--target=wasm32`)
+and wasm-ld, no Emscripten: a small C library shim (`c/web/libc.c`), entry
+points in `c/web/web.c`, and a page, `c/web/index.html`.  Its samples are
+identical to `c/mitalk -o`.
+
+```
+make -C c web             # c/web/mitalk.wasm
+node c/web/check.mjs      # compare it with c/mitalk (run make -C c first)
+```
+
+To publish, put `index.html`, `mitalk.wasm`, `data/lexicon.tsv` and
+`data/cmudict.LICENSE` in one folder on any static web server.
 `c/tables.h` is generated from the Python tables by `tools/gen_c_tables.py`.
 
 ## Layout

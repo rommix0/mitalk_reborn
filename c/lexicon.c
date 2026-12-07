@@ -45,7 +45,14 @@ int lexicon_load(const char *path)
     size_t got = fread(buf, 1, (size_t)size, f);
     fclose(f);
     buf[got] = 0;
+    lexicon_parse(buf, got);
+    return 0;
+}
 
+/* Index the lexicon text in buf (got bytes, NUL-terminated; the lexicon
+ * keeps it).  Used by lexicon_load and by the WebAssembly build. */
+void lexicon_parse(char *buf, size_t got)
+{
     int nlines = 1;
     for (size_t i = 0; i < got; i++)
         nlines += buf[i] == '\n';
@@ -83,7 +90,6 @@ int lexicon_load(const char *path)
     lex_buf = buf;
     lex_ent = ent;
     lex_n = n;
-    return 0;
 }
 
 static int cmp_key(const void *key, const void *e)
