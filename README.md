@@ -4,6 +4,8 @@
 
 # MITalk Reborn
 
+[Try it out in the browser](https://rommix0.github.io/mitalk/)
+
 A working reconstruction of the MIT text-to-speech system described in
 Allen, Hunnicutt & Klatt, *From Text to Speech: The MITalk System* (1987).
 
